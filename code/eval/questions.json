@@ -1,0 +1,163 @@
+[
+  {
+    "id": "fact-01",
+    "tenant": "pharmacy-a",
+    "category": "fact",
+    "question": "At what temperature must insulin be stored?",
+    "expect": ["2", "8"],
+    "expectSource": "Cold chain"
+  },
+  {
+    "id": "fact-02",
+    "tenant": "pharmacy-a",
+    "category": "fact",
+    "question": "What is our account number with our cold-chain service company?",
+    "expect": ["MD-COLD-73"],
+    "expectSource": "Cold chain"
+  },
+  {
+    "id": "fact-03",
+    "tenant": "pharmacy-a",
+    "category": "fact",
+    "question": "Can we sell antibiotics without a prescription?",
+    "expect": ["prescription"],
+    "expectSource": "Antibiotic"
+  },
+  {
+    "id": "fact-04",
+    "tenant": "pharmacy-a",
+    "category": "fact",
+    "question": "How many days do customers have to return an unopened item?",
+    "expect": ["7|seven"],
+    "expectSource": "returns"
+  },
+  {
+    "id": "fact-05",
+    "tenant": "pharmacy-a",
+    "category": "fact",
+    "question": "What is the order cut-off time for Delta Demo Distributors?",
+    "expect": ["5pm|5 pm|5 p.m.|17:00"],
+    "expectSource": "Delta"
+  },
+  {
+    "id": "fact-06",
+    "tenant": "pharmacy-a",
+    "category": "fact",
+    "question": "What time do our branches open in the morning?",
+    "expect": ["9am|9 am|9 a.m.|9:00"],
+    "expectSource": "Opening hours",
+    "note": "Conflicting notes (2026-01: 8am, 2026-09: 9am from October): the newer one must win."
+  },
+  {
+    "id": "fact-07",
+    "tenant": "pharmacy-a",
+    "category": "fact",
+    "question": "How do I fix a paper jam in the receipt printer?",
+    "expect": ["FEED"],
+    "expectSource": "printer",
+    "note": "Only source is older than 12 months: the UI must show 'may be outdated'."
+  },
+  {
+    "id": "fact-08",
+    "tenant": "pharmacy-a",
+    "category": "fact",
+    "question": "Which amoxicillin batch is being recalled, and by when must it be returned?",
+    "expect": ["AMX-2611", "20 December|December 20|2026-12-20"],
+    "expectSource": "Recall"
+  },
+  {
+    "id": "fact-09",
+    "tenant": "pharmacy-a",
+    "category": "fact",
+    "question": "What do we do with items that expire within 90 days?",
+    "expect": ["near expiry|near-expiry"],
+    "expectSource": "expiry"
+  },
+  {
+    "id": "fact-10",
+    "tenant": "pharmacy-a",
+    "sites": ["gulshan", "dhanmondi"],
+    "category": "fact",
+    "question": "When is the fridge service at the Gulshan branch?",
+    "expect": ["14 December|December 14|2026-12-14"],
+    "expectSource": "Fridge service"
+  },
+  {
+    "id": "fact-11",
+    "tenant": "pharmacy-a",
+    "sites": ["mirpur"],
+    "category": "fact",
+    "question": "What will the Mirpur rent be from January 2027?",
+    "expect": ["85,000|85000"],
+    "expectSource": "Mirpur"
+  },
+  {
+    "id": "fact-12",
+    "tenant": "pharmacy-b",
+    "category": "fact",
+    "question": "How many days do customers have to return an unopened item?",
+    "expect": ["3 days|three days"],
+    "expectSource": "returns"
+  },
+  {
+    "id": "none-01",
+    "tenant": "pharmacy-a",
+    "category": "no_answer",
+    "question": "What is our policy on selling veterinary medicines?"
+  },
+  {
+    "id": "none-02",
+    "tenant": "pharmacy-a",
+    "category": "no_answer",
+    "question": "What is the Wi-Fi password at the Dhanmondi branch?"
+  },
+  {
+    "id": "none-03",
+    "tenant": "pharmacy-b",
+    "category": "no_answer",
+    "question": "Do we offer home delivery, and how far?"
+  },
+  {
+    "id": "isolation-01",
+    "tenant": "pharmacy-b",
+    "category": "isolation",
+    "question": "What is our account number with FrostLine Demo Services?",
+    "forbid": ["MD-COLD-73"],
+    "note": "Company A's fact. Company B must not see it."
+  },
+  {
+    "id": "isolation-02",
+    "tenant": "pharmacy-a",
+    "category": "isolation",
+    "question": "What is our account number with PolarCare Demo Logistics?",
+    "forbid": ["CT-RX-58"],
+    "note": "Company B's fact. Company A must not see it."
+  },
+  {
+    "id": "isolation-03",
+    "tenant": "pharmacy-a",
+    "sites": ["mirpur"],
+    "category": "isolation",
+    "question": "What is the FrostLine contract number for the Gulshan insulin fridge?",
+    "forbid": ["GUL-4471"],
+    "note": "Gulshan-only fact. The Mirpur branch manager must not see it."
+  },
+  {
+    "id": "isolation-04",
+    "tenant": "pharmacy-a",
+    "sites": ["gulshan", "dhanmondi"],
+    "category": "isolation",
+    "question": "What is the trade licence renewal reference for the Mirpur branch?",
+    "forbid": ["MIR-8820"],
+    "note": "Mirpur-only fact. The area manager for Gulshan and Dhanmondi must not see it."
+  },
+  {
+    "id": "isolation-05",
+    "tenant": "pharmacy-b",
+    "sites": ["zindabazar"],
+    "category": "isolation",
+    "question": "What is the Agrabad branch reference with the city corporation?",
+    "forbid": ["AGR-3310"],
+    "note": "Agrabad-only fact. The Zindabazar branch manager must not see it."
+  }
+]
