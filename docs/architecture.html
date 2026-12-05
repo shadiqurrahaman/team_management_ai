@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture · Branch Assistant</title>
+<!--
+  Browser view of docs/architecture.md. Open this file directly (double-click).
+  Diagrams are drawn by Mermaid, loaded from a CDN, so an internet connection is needed.
+  When the architecture changes, update architecture.md and this file together.
+-->
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --text: #1f2328;
+    --muted: #5f656c;
+    --border: #e2e0db;
+    --accent: #1d5c63;
+    --accent-soft: #e3eff0;
+    --warn: #8a5a00;
+    --warn-soft: #fdf1d8;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181b;
+      --surface: #1f2226;
+      --text: #e8e6e3;
+      --muted: #9ba1a8;
+      --border: #33373c;
+      --accent: #7cc4cc;
+      --accent-soft: #1f3a3d;
+      --warn: #f0c060;
+      --warn-soft: #3a2f17;
+      --shadow: none;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--accent-soft);
+    font: 0.86em/1.4 ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  a { color: var(--accent); }
+
+  /* Layout: sidebar + content */
+  .layout {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  nav {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: 28px 16px 28px 24px;
+    overflow-y: auto;
+  }
+  nav .brand { font-weight: 700; line-height: 1.3; margin-bottom: 4px; }
+  nav .brand-sub { color: var(--muted); font-size: 0.8rem; margin-bottom: 20px; }
+  nav ol { list-style: none; margin: 0; padding: 0; counter-reset: item; }
+  nav li { counter-increment: item; }
+  nav a {
+    display: flex;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 0.92rem;
+    text-decoration: none;
+  }
+  nav a::before { content: counter(item); min-width: 14px; font-weight: 600; color: var(--accent); }
+  nav a:hover, nav a.active { background: var(--accent-soft); color: var(--text); }
+
+  main { padding: 28px 32px 64px; }
+
+  header.hero {
+    padding: 28px 32px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 1.9rem; line-height: 1.2; }
+  .hero p { margin: 0; color: var(--muted); max-width: 70ch; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .tag {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .stat {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .stat b { display: block; font-size: 1.5rem; line-height: 1.2; color: var(--accent); }
+  .stat span { color: var(--muted); font-size: 0.85rem; }
+
+  section { margin-top: 48px; }
+  section > h2 { margin: 0 0 6px; font-size: 1.4rem; }
+  section > h2 small { color: var(--muted); font-weight: 500; font-size: 0.9rem; margin-left: 6px; }
+  section > p, section > ul { max-width: 78ch; }
+  section ul { padding-left: 20px; }
+  section li { margin: 4px 0; }
+
+  /* Diagram card */
+  .diagram {
+    margin: 16px 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .diagram-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .canvas { padding: 20px; overflow-x: auto; text-align: center; min-height: 120px; }
+  .canvas svg { height: auto; }
+  .canvas.loading::after { content: "Drawing diagram…"; color: var(--muted); font-style: italic; }
+  .canvas pre { text-align: left; white-space: pre-wrap; font-size: 0.8rem; color: var(--muted); }
+
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    font-size: 0.85rem;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Tables */
+  table {
+    width: 100%;
+    margin: 16px 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    overflow: hidden;
+    font-size: 0.92rem;
+  }
+  th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+  th { background: var(--accent-soft); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+
+  .callout {
+    margin: 16px 0;
+    padding: 12px 16px;
+    border-left: 4px solid var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--accent-soft);
+    max-width: 78ch;
+  }
+
+  .notice {
+    display: none;
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+
+  footer { margin-top: 56px; color: var(--muted); font-size: 0.85rem; }
+
+  /* Full-screen viewer */
+  .viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: none;
+    flex-direction: column;
+    background: var(--bg);
+  }
+  .viewer.open { display: flex; }
+  .viewer-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .viewer-bar strong { flex: 1; }
+  .viewer-zoom { min-width: 52px; text-align: center; color: var(--muted); font-size: 0.85rem; }
+  .viewer-body { flex: 1; overflow: auto; padding: 24px; }
+  .viewer-body svg { display: block; margin: 0 auto; max-width: none !important; height: auto; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; padding: 20px 16px 0; }
+    nav ol { display: flex; flex-wrap: wrap; gap: 4px; }
+    main { padding: 16px; }
+    header.hero { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav aria-label="Sections">
+    <div class="brand">Branch Assistant</div>
+    <div class="brand-sub">Architecture</div>
+    <ol>
+      <li><a href="#overview">System overview</a></li>
+      <li><a href="#sign-in">Sign-in</a></li>
+      <li><a href="#answering">Answering a question</a></li>
+      <li><a href="#ingestion">Ingestion</a></li>
+      <li><a href="#connectors">Connectors</a></li>
+      <li><a href="#data-model">Data model</a></li>
+      <li><a href="#isolation">Company and branch isolation</a></li>
+      <li><a href="#citations">Citation safety</a></li>
+      <li><a href="#code-map">Code map</a></li>
+      <li><a href="#limits">Known limits</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <h1>System design</h1>
+      <p>
+        An AI assistant for businesses with several branches; the demo is a pharmacy chain.
+        Staff sign in with an email code and get one answer where every claim cites its
+        source, date and branch. Each company sees only its own data, and each manager sees
+        only their own branches plus whole-company documents. Data comes in from Gmail,
+        WhatsApp chat exports and Excel files.
+      </p>
+      <div class="tags">
+        <span class="tag">Next.js 16 on Vercel</span>
+        <span class="tag">Neon Postgres + pgvector</span>
+        <span class="tag">Gemini (Groq fallback)</span>
+        <span class="tag">Email-code sign-in · roles · branches</span>
+        <span class="tag">Gmail · WhatsApp · Excel connectors</span>
+        <span class="tag warn">Proof of concept · fake data</span>
+      </div>
+      <div class="notice" id="offline-notice">
+        Diagrams could not load. They need an internet connection to fetch Mermaid.
+        The diagram source is shown instead.
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><b>20 + 20 → 8</b><span>vector + keyword hits, fused to 8 sources</span></div>
+      <div class="stat"><b>2 locks</b><span>query filter + row-level security, per company and branch</span></div>
+      <div class="stat"><b>3 roles</b><span>owner, area manager, branch manager</span></div>
+      <div class="stat"><b>0 citations</b><span>= "I don't know", never a guess</span></div>
+      <div class="stat"><b>$0</b><span>free tiers only</span></div>
+    </div>
+
+    <!-- 1 -->
+    <section id="overview">
+      <h2>System overview <small>Components</small></h2>
+      <p>Three paths share one database. <b>Signing in</b> and <b>answering</b> run on Vercel for every request. <b>Importing</b> has two entry points into one shared pipeline: the bulk <code>npm run ingest</code> on a developer's machine (never deployed), and the <b>Sources</b> page on Vercel, where people connect Gmail or upload WhatsApp and Excel files. Every request that touches company data first turns "company X, branch Y" into a scope in <code>lib/auth/access.ts</code>, or refuses it.</p>
+      <figure class="diagram" id="d-overview">
+        <div class="diagram-bar"><span>Components and where they run</span><button data-expand>Full screen</button></div>
+        <div class="canvas loading"></div>
+        <script type="text/plain">
+flowchart TB
+  UI["Browser<br/>Sign in: app/login/<br/>Ask, Sources, Team: app/(app)/"]
+  GH["GitHub repo, main branch"]
+
+  subgraph Vercel["Vercel (Hobby), serverless"]
+    AUTH["/api/auth/*<br/>email code, session cookie"]
+    CHAT["POST /api/chat"]
+    TEAM["/api/team/*<br/>branches and members"]
+    CON["/api/connectors/*<br/>uploads, Gmail sign-in and sync"]
+    ACC["lib/auth/access.ts<br/>request to scope, or 403"]
+    LIB["lib/: answer pipeline"]
+    PIPE["lib/ingestion/<br/>shared import pipeline"]
+  end
+
+  subgraph Cloud["Free-tier cloud services"]
+    GEM["Gemini API<br/>embeddings + Flash"]
+    DB[("Neon Postgres<br/>pgvector + full-text + RLS")]
+    GROQ["Groq API<br/>fallback LLM"]
+    GOOG["Google OAuth + Gmail API<br/>read-only"]
+    RES["Resend<br/>sign-in emails"]
+  end
+
+  subgraph Local["Developer machine (never deployed)"]
+    DATA["data/{company}/<br/>tenant.json, notes, emails"]
+    ING["npm run ingest"]
+    ADD["npm run user:add"]
+    EVAL["npm run eval"]
+  end
+
+  UI --> AUTH
+  UI --> CHAT
+  UI --> TEAM
+  UI --> CON
+  UI -.->|"Google sign-in page"| GOOG
+  GH -->|"auto-deploy, root dir: code"| CHAT
+  AUTH -->|"send code"| RES
+  AUTH -->|"codes, sessions"| DB
+  CHAT --> ACC
+  TEAM --> ACC
+  CON --> ACC
+  CHAT --> LIB
+  LIB -->|"embed + generate"| GEM
+  LIB -->|"scoped search"| DB
+  LIB -.->|"only if Gemini fails"| GROQ
+  TEAM -->|"branches, members"| DB
+  CON <-->|"tokens, read email"| GOOG
+  CON -->|"WhatsApp, Excel, Gmail documents"| PIPE
+
+  DATA --> ING
+  ING -->|"branches, demo users, documents"| PIPE
+  PIPE <-->|"embed chunks"| GEM
+  PIPE -->|"write documents + chunks"| DB
+  ADD -->|"first owner of a company"| DB
+  EVAL -.->|"runs the same pipeline"| LIB
+        </script>
+      </figure>
+      <table>
+        <thead><tr><th>Part</th><th>Technology</th><th>Where it runs</th></tr></thead>
+        <tbody>
+          <tr><td>UI and API</td><td>Next.js 16 (App Router), React 19, TypeScript</td><td>Vercel</td></tr>
+          <tr><td>Database</td><td>Neon Postgres with pgvector</td><td>Neon (cloud)</td></tr>
+          <tr><td>Sign-in</td><td>Email code, sent with Resend; session cookie</td><td>Vercel + Resend (cloud)</td></tr>
+          <tr><td>Embeddings</td><td><code>gemini-embedding-001</code>, 768 dimensions</td><td>Google AI (cloud)</td></tr>
+          <tr><td>Answers</td><td>Gemini Flash, Groq as fallback</td><td>Google AI / Groq (cloud)</td></tr>
+          <tr><td>Gmail connector</td><td>Google OAuth 2.0 (read-only) + Gmail API</td><td>Google (cloud)</td></tr>
+          <tr><td>Bulk ingestion, eval, <code>user:add</code></td><td>Node scripts (tsx)</td><td>Developer machine</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 2 -->
+    <section id="sign-in">
+      <h2>Sign-in <small>lib/auth/</small></h2>
+      <p>People sign in with a 6-digit code sent to their email. Only hashes are stored, so a database leak reveals no code and no session.</p>
+      <figure class="diagram" id="d-sign-in">
+        <div class="diagram-bar"><span>Email-code sign-in</span><button data-expand>Full screen</button></div>
+        <div class="canvas loading"></div>
+        <script type="text/plain">
+sequenceDiagram
+  autonumber
+  actor U as Person
+  participant L as Sign-in page
+  participant API as /api/auth
+  participant DB as Neon Postgres
+  participant R as Resend
+
+  U->>L: types a work email
+  L->>API: POST request-code { email }
+  API->>DB: fewer than 5 codes for this email in the last hour?
+  API->>DB: save sha256(email + code), expires in 10 minutes
+  alt the email belongs to a member of a company
+    API->>R: send the code
+    R-->>U: email with the code
+  else unknown email
+    API->>API: send nothing
+  end
+  API-->>L: the same answer either way
+  U->>L: types the code
+  L->>API: POST verify { email, code }
+  API->>DB: latest unused, unexpired code with fewer than 5 tries
+  alt the hash matches
+    API->>DB: mark the code used, create a session (sha256 of a random token, 30 days)
+    API-->>L: Set-Cookie session (HttpOnly, SameSite=Lax, Secure on HTTPS)
+  else wrong code
+    API->>DB: tries + 1
+    API-->>L: 401, wrong or expired code
+  end
+  note over L,DB: Every later request: cookie, then session, then user, then memberships (read with withUser)
+        </script>
+      </figure>
+      <ul>
+        <li>Unknown emails get the same answer and the same rate limit, so the form does not reveal who has an account.</li>
+        <li>Without <code>RESEND_API_KEY</code>, development prints the code in the server terminal. Production refuses to send codes instead.</li>
+        <li>The signed-in pages live in <code>app/(app)/</code>. Their layout checks the session on the server and sends signed-out people to <code>/login</code>.</li>
+      </ul>
+    </section>
+
+    <!-- 3 -->
+    <section id="answering">
+      <h2>Answering a question <small>POST /api/chat</small></h2>
+      <p>One request to <code>POST /api/chat</code>. Everything between <code>BEGIN</code> and <code>COMMIT</code> sees only the chosen company's rows, and only the branches the person may see.</p>
+      <figure class="diagram" id="d-answering">
+        <div class="diagram-bar"><span>Request flow</span><button data-expand>Full screen</button></div>
+        <div class="canvas loading"></div>
+        <script type="text/plain">
+sequenceDiagram
+  autonumber
+  actor A as Staff member
+  participant UI as Ask page
+  participant API as /api/chat
+  participant G as Gemini
+  participant DB as Neon Postgres
+  participant Q as Groq
+
+  A->>UI: types a question (company and branch picked in the header)
+  UI->>API: { tenantId, siteId?, question } + session cookie
+  API->>API: validate input (zod), session to user and memberships
+  API->>API: access.ts viewScope(): member of this company? branch allowed? else 403
+  API->>G: embed question (RETRIEVAL_QUERY)
+  G-->>API: 768-number vector
+
+  rect rgba(29, 92, 99, 0.12)
+    note over API,DB: withScope(): one transaction for one company and its allowed branches
+    API->>DB: BEGIN + set_config app.tenant_id, app.all_sites, app.site_ids
+    API->>DB: vector search, top 20 (company + branch filter)
+    API->>DB: keyword search, top 20 (company + branch filter)
+    API->>API: Reciprocal Rank Fusion, keep best 8
+    API->>DB: load the 8 chunks with title, type, author, date, branch
+    API->>DB: COMMIT
+  end
+
+  API->>G: system rules + numbered sources (with branch) + question
+  alt Gemini rate limited or failing, and GROQ_API_KEY set
+    API->>Q: same prompt
+    Q-->>API: JSON answer
+  else normal case
+    G-->>API: JSON { answer with [n], citations, confidence }
+  end
+
+  API->>API: map [n] to retrieved chunks, renumber, drop unknown numbers
+  API->>API: no valid citation? reply "I don't know"
+  API-->>UI: { answer, citations[], confidence }
+  UI-->>A: answer with numbered source chips (type, branch, date)
+        </script>
+      </figure>
+      <p>Error replies: <code>400</code> bad input, <code>401</code> not signed in, <code>403</code> company or branch not allowed, <code>429</code> free AI quota used up, <code>500</code> anything else (details only in the server log).</p>
+    </section>
+
+    <!-- 4 -->
+    <section id="ingestion">
+      <h2>Ingestion <small>lib/ingestion/pipeline.ts</small></h2>
+      <p>Three entry points, one pipeline. Running any import again changes nothing unless the content changed, so it never duplicates data and never wastes API calls. Every import has a <b>target</b>: one branch, or the whole company (<code>importTarget()</code> in <code>lib/auth/access.ts</code>).</p>
+      <figure class="diagram" id="d-ingestion">
+        <div class="diagram-bar"><span>Import pipeline</span><button data-expand>Full screen</button></div>
+        <div class="canvas loading"></div>
+        <script type="text/plain">
+flowchart TD
+  CLI(["npm run ingest<br/>data/{company}/ files"])
+  UP(["Upload on the Sources page<br/>WhatsApp .txt/.zip, Excel .xlsx/.csv"])
+  GS(["Gmail: Sync now<br/>up to 50 new emails per account"])
+
+  CLI --> PCLI["ingest/parse.ts<br/>notes and emails,<br/>branch from front matter or Branch: header"]
+  UP --> PUP["lib/uploads.ts + lib/sources/<br/>WhatsApp: one document per chat day<br/>Excel: one document per 40 rows"]
+  GS --> PGM["lib/gmail-sync.ts + lib/sources/gmail.ts<br/>one document per email,<br/>quoted replies removed"]
+
+  PCLI --> DOC
+  PUP --> DOC
+  PGM --> DOC
+  DOC["SourceDocument list<br/>sourceKey, branch, title, type, author, date, text"]
+  DOC --> PIPE["ingestDocuments(scope)<br/>lib/ingestion/pipeline.ts<br/>web imports: max 400 new chunks"]
+  PIPE --> HASH{"Content hash changed?<br/>(hash includes the embedding model)"}
+  HASH -- "no" --> SKIP["Skip: no API call"]
+  HASH -- "yes" --> CHUNK["Split into chunks<br/>~500 tokens, ~50 overlap<br/>lib/ingestion/chunk.ts"]
+  CHUNK --> EMB["Embed in batches of 100<br/>wait and retry on 429<br/>lib/gemini.ts"]
+  EMB --> SAVE["One transaction in the narrowest scope<br/>that can write the target<br/>lib/ingestion/store.ts"]
+  SAVE --> S1["Upsert changed documents,<br/>replace their chunks"]
+  SAVE --> S2["Delete documents that are gone, only under<br/>the prefixes this import owns (notes/,<br/>whatsapp/chat-name/, spreadsheet/file-name/)<br/>and only in the target branch.<br/>Gmail sync only adds"]
+        </script>
+      </figure>
+      <p>A document's identity is its company, its branch (or whole company) and its source key, so the same chat uploaded to two branches is stored twice and each copy updates on its own.</p>
+    </section>
+
+    <!-- 5 -->
+    <section id="connectors">
+      <h2>Connectors <small>Sources page</small></h2>
+      <p>People add data on the <b>Sources</b> page. Gmail uses Google sign-in (read-only OAuth); WhatsApp and Excel use file uploads, because WhatsApp has no official API to read chats. All three produce the same documents and go through the import pipeline above. Setup and limits: <a href="connectors.md">connectors.md</a>.</p>
+      <p>Connecting Gmail and the first sync:</p>
+      <figure class="diagram" id="d-connectors">
+        <div class="diagram-bar"><span>Gmail connection</span><button data-expand>Full screen</button></div>
+        <div class="canvas loading"></div>
+        <script type="text/plain">
+sequenceDiagram
+  autonumber
+  actor U as Signed-in person
+  participant P as Sources page
+  participant S as /api/connectors/gmail
+  participant G as Google
+  participant DB as Neon Postgres
+
+  U->>P: Connect with Google (optional Gmail filter)
+  P->>S: GET start?tenantId&siteId&query
+  S->>S: session to user, importTarget(): where will the email go?
+  S-->>U: httpOnly cookie with a random nonce, user, company and branch (10 min),<br/>redirect to Google with state = nonce
+  U->>G: sign in, allow read-only Gmail access
+  G-->>S: GET callback?code&state
+  S->>S: state equals the cookie nonce? same user, still allowed? otherwise stop
+  S->>G: exchange code for a refresh token, read account email
+  S->>DB: withScope: save connection for that company and branch,<br/>token encrypted with AES-256-GCM
+  S-->>P: redirect to /sources?connected=account
+
+  P->>S: POST sync (also the Sync now button)
+  S->>DB: withScope: load the connections this person may change
+  S->>G: new access token, list new message ids, read messages
+  alt token revoked or expired
+    S->>DB: delete the connection
+    S-->>P: "access expired, connect again"
+  else normal case
+    S->>S: messages to documents in the connection's branch, then ingestDocuments()
+    S->>DB: save chunks, mark synced
+    S-->>P: imported, unchanged, chunks
+  end
+        </script>
+      </figure>
+      <p>Security points:</p>
+      <ul>
+        <li>The <code>state</code> check stops a forged callback from attaching someone else's Gmail account.</li>
+        <li>Only the encrypted refresh token is stored. <code>TOKEN_ENCRYPTION_KEY</code> lives in environment variables, never in the database.</li>
+        <li><code>connections</code> has <code>tenant_id</code>, <code>site_id</code> and the same row-level security as documents. A branch manager can see a whole-company account, but only an owner can disconnect it.</li>
+        <li><b>Disconnect</b> deletes the token and revokes it at Google; imported emails stay.</li>
+      </ul>
+    </section>
+
+    <!-- 6 -->
+    <section id="data-model">
+      <h2>Data model <small>db/schema.sql</small></h2>
+      <p>Every company-owned table carries <code>tenant_id</code>. Rows that belong to a branch also carry <code>site_id</code>; <code>NULL</code> means the whole company. Composite foreign keys make it impossible for a chunk, a branch link or a document to point into another company.</p>
+      <figure class="diagram" id="d-data-model">
+        <div class="diagram-bar"><span>Tables and relations</span><button data-expand>Full screen</button></div>
+        <div class="canvas loading"></div>
+        <script type="text/plain">
+erDiagram
+  tenants ||--o{ sites : has
+  tenants ||--o{ memberships : has
+  users ||--o{ memberships : "belongs to"
+  memberships ||--o{ membership_sites : "limited to"
+  sites ||--o{ membership_sites : "seen by"
+  tenants ||--o{ documents : owns
+  sites |o--o{ documents : "branch of"
+  documents ||--|{ chunks : "split into"
+  tenants ||--o{ connections : owns
+  users ||--o{ sessions : has
+
+  tenants {
+    text id PK "e.g. pharmacy-a"
+    text name
+  }
+  sites {
+    text tenant_id PK
+    text id PK "slug, e.g. mirpur"
+    text name
+  }
+  users {
+    int id PK
+    text email "unique, lower case"
+    text name
+  }
+  memberships {
+    text tenant_id PK
+    int user_id PK
+    text role "owner, area_manager, branch_manager"
+  }
+  membership_sites {
+    text tenant_id PK
+    int user_id PK
+    text site_id PK
+  }
+  documents {
+    int id PK
+    text tenant_id FK
+    text site_id FK "NULL: whole company"
+    text source_key "unique per company and branch"
+    text title
+    text source_type "note, email, chat, spreadsheet"
+    text author
+    date source_date
+    text raw_text
+    text content_hash "skip unchanged files"
+  }
+  chunks {
+    int id PK
+    int document_id FK "with tenant_id, to documents"
+    text tenant_id FK
+    int chunk_index
+    text content
+    vector_768 embedding "HNSW cosine index"
+    tsvector tsv "generated, GIN index"
+  }
+  connections {
+    int id PK
+    text tenant_id FK
+    text site_id FK "NULL: whole company"
+    text provider "gmail"
+    text account
+    text query "optional Gmail filter"
+    text refresh_token_encrypted "AES-256-GCM"
+    timestamptz last_synced_at
+  }
+  login_codes {
+    int id PK
+    text email
+    text code_hash "sha256 of email and code"
+    int attempts
+    timestamptz expires_at
+    timestamptz used_at
+  }
+  sessions {
+    text token_hash PK "sha256 of the cookie token"
+    int user_id FK
+    timestamptz expires_at
+  }
+        </script>
+      </figure>
+      <p><code>users</code>, <code>login_codes</code> and <code>sessions</code> hold no company data and have no row-level security. Schema file: <code>db/schema.sql</code>. It is safe to run more than once (<code>npm run db:setup</code>), and it upgrades databases made by older versions.</p>
+    </section>
+
+    <!-- 7 -->
+    <section id="isolation">
+      <h2>Company and branch isolation <small>two locks</small></h2>
+      <p>Two independent locks. Either one alone would block a leak, so a bug in one is still caught by the other.</p>
+      <figure class="diagram" id="d-isolation">
+        <div class="diagram-bar"><span>Two locks on every query</span><button data-expand>Full screen</button></div>
+        <div class="canvas loading"></div>
+        <script type="text/plain">
+flowchart TB
+  REQ["Request: company pharmacy-a,<br/>branch picker: Mirpur"] --> ACC["access.ts<br/>member of pharmacy-a? Mirpur allowed?<br/>no: 403"]
+  ACC --> TX["withScope()<br/>BEGIN<br/>app.tenant_id = pharmacy-a<br/>app.all_sites = off<br/>app.site_ids = mirpur"]
+  TX --> L1["Lock 1: application, scopeSql()<br/>tenant_id = $1 AND (site_id IS NULL<br/>OR all branches OR site_id in the list)"]
+  L1 --> L2["Lock 2: database, row-level security<br/>read: app_can_read(tenant, site)<br/>write: app_can_write(tenant, site)<br/>FORCE: applies to the table owner too"]
+  L2 --> ROWS[("Mirpur rows and<br/>whole-company rows")]
+  NOSET["Query with no scope set"] --> L2
+  L2 -.->|"settings are empty"| NONE["No rows at all"]
+        </script>
+      </figure>
+      <table>
+        <thead><tr><th>Row belongs to</th><th>Who can read it</th><th>Who can add, change or delete it</th></tr></thead>
+        <tbody>
+          <tr><td>The whole company (<code>site_id</code> NULL)</td><td>Everyone in the company</td><td>Owners only (<code>app.all_sites</code> on)</td></tr>
+          <tr><td>One branch</td><td>Owners, and managers who have that branch</td><td>The same people</td></tr>
+          <tr><td>Chunks</td><td>Whoever can read their document</td><td>Whoever can change their document</td></tr>
+          <tr><td>Branches, members</td><td>Owners; a person always reads their own memberships</td><td>Owners only</td></tr>
+        </tbody>
+      </table>
+      <p>Rules that keep this true:</p>
+      <ul>
+        <li>The app connects as <code>app_user</code>, a role that is not a superuser and has no <code>BYPASSRLS</code> (Neon's default role has it). <code>npm run db:setup</code> and <code>npm run test:db</code> both check this.</li>
+        <li><code>set_config(..., true)</code> lasts for one transaction only, so a pooled connection never carries one person's scope into the next request.</li>
+        <li>Branch ids are slugs, so they can never contain the comma that separates <code>app.site_ids</code>.</li>
+        <li><code>npm run test:db</code> proves it with a real database. Nine kinds of user (owners, managers, a forged scope, an unknown company) are checked against six planted facts, through row-level security alone and through the app's search. Write rules and the sign-in flow are tested too.</li>
+      </ul>
+    </section>
+
+    <!-- 8 -->
+    <section id="citations">
+      <h2>Citation safety <small>lib/citations.ts</small></h2>
+      <p>The model never writes a title, a date or a branch. It only refers to sources by number.</p>
+      <figure class="diagram" id="d-citations">
+        <div class="diagram-bar"><span>From model output to citations</span><button data-expand>Full screen</button></div>
+        <div class="canvas loading"></div>
+        <script type="text/plain">
+flowchart TB
+  R["8 retrieved chunks<br/>numbered [1] to [8]"] --> M["Model answer<br/>'Open from 9am [6]. Earlier note said 8am [2].'"]
+  M --> K1["Drop numbers that<br/>match no chunk"]
+  K1 --> K2["Renumber in order<br/>of use: [1], [2]"]
+  K2 --> K5{"Any valid<br/>citation left?"}
+  K5 -- "no" --> IDK["I don't know based on<br/>the available sources."]
+  K5 -- "yes" --> K3["Build each citation from its chunk:<br/>title, type, author, branch, date, snippet,<br/>'may be outdated' if over 12 months"]
+  K3 --> OUT["Answer + citation chips"]
+        </script>
+      </figure>
+    </section>
+
+    <!-- 9 -->
+    <section id="code-map">
+      <h2>Code map <small>Modules</small></h2>
+      <figure class="diagram" id="d-code-map">
+        <div class="diagram-bar"><span>Modules and their dependencies</span><button data-expand>Full screen</button></div>
+        <div class="canvas loading"></div>
+        <script type="text/plain">
+flowchart TD
+  subgraph app["app/ and components/ (UI and HTTP)"]
+    LOGIN["app/login/<br/>components/LoginForm.tsx"]
+    GUARD["app/(app)/layout.tsx<br/>signed-in guard"]
+    PAGE["app/(app)/page.tsx<br/>Ask"] --> CARD["components/AnswerCard.tsx"]
+    SRCP["app/(app)/sources/page.tsx"] --> SCARDS["components/sources/<br/>GmailCard, UploadCard"]
+    TEAMP["app/(app)/team/page.tsx"]
+    HEAD["components/AppHeader.tsx<br/>useAccess.ts: company and branch pickers"]
+    RAUTH["app/api/auth/<br/>request-code, verify, logout"]
+    RME["app/api/me"]
+    RCHAT["app/api/chat"]
+    RTEAM["app/api/team/<br/>members, sites"]
+    RCON["app/api/connectors/<br/>upload, gmail/start, callback,<br/>sync, disconnect"]
+  end
+
+  subgraph lib["lib/ (server logic)"]
+    AUTHF["auth/<br/>access (pure rules), sessions,<br/>tokens, email, current"]
+    TEAMF["team.ts<br/>members and branches"]
+    ANS["answer.ts<br/>the pipeline"]
+    RET["retrieval.ts<br/>hybrid search + RRF"]
+    PRM["prompt.ts"]
+    CIT["citations.ts"]
+    LLM["llm.ts<br/>Gemini, then Groq"]
+    GEMF["gemini.ts + groq.ts"]
+    HTTP["http.ts<br/>requests, timeouts, 429"]
+    DBF["db.ts<br/>pool, withScope, withUser, scopeSql"]
+    PIPEF["ingestion/<br/>pipeline, chunk, store"]
+    SRCF["sources/<br/>gmail, whatsapp, spreadsheet parsers"]
+    UPF["uploads.ts"]
+    GSYNC["gmail-sync.ts"]
+    GOOGF["google.ts<br/>OAuth + Gmail API"]
+    CONNF["connections.ts + crypto.ts<br/>encrypted tokens"]
+  end
+
+  subgraph scripts["Scripts (local only)"]
+    INGF["ingest/"]
+    EVALF["eval/"]
+    SETUP["db/setup.ts, db/add-user.ts"]
+  end
+
+  LOGIN --> RAUTH
+  GUARD --> AUTHF
+  HEAD --> RME
+  RAUTH --> AUTHF
+  RME --> AUTHF
+  RCHAT --> AUTHF
+  RTEAM --> AUTHF
+  RCON --> AUTHF
+  RTEAM --> TEAMF
+  RCHAT --> ANS
+  ANS --> RET
+  ANS --> PRM
+  ANS --> LLM
+  ANS --> CIT
+  ANS --> GEMF
+  LLM --> GEMF
+  GEMF --> HTTP
+  RET --> DBF
+  AUTHF --> DBF
+  TEAMF --> DBF
+  RCON --> UPF
+  RCON --> GSYNC
+  RCON --> GOOGF
+  RCON --> CONNF
+  RCON --> PIPEF
+  UPF --> SRCF
+  GSYNC --> GOOGF
+  GSYNC --> CONNF
+  GSYNC --> SRCF
+  GSYNC --> PIPEF
+  GOOGF --> HTTP
+  CONNF --> DBF
+  PIPEF --> GEMF
+  PIPEF --> DBF
+  INGF --> PIPEF
+  INGF --> TEAMF
+  EVALF --> ANS
+  SETUP --> DBF
+  SETUP --> TEAMF
+        </script>
+      </figure>
+      <p><code>config.ts</code> and <code>types.ts</code> are used almost everywhere and are left out of the picture. Pure logic (access rules, parsing, chunking, fusion, prompts, citations, scoring) has no I/O, so it is covered by fast unit tests in <code>tests/</code>. Database tests are in <code>tests/db/</code>.</p>
+    </section>
+
+    <!-- 10 -->
+    <section id="limits">
+      <h2>Known limits <small>demo scope</small></h2>
+      <table>
+        <thead><tr><th>Limit</th><th>Why it is acceptable now</th><th>Later</th></tr></thead>
+        <tbody>
+          <tr><td>Vercel Hobby is non-commercial</td><td>Demo only</td><td>Paid plan from the pilot on</td></tr>
+          <tr><td>Free-tier AI rate limits</td><td>Groq fallback, eval waits between questions</td><td>Paid API keys, answer cache</td></tr>
+          <tr><td>Neon free database sleeps when idle</td><td>Warm it up before a demo</td><td>Paid plan</td></tr>
+          <tr><td>Resend's test sender only reaches the account owner</td><td>Enough for building and a demo</td><td>Verified domain for real users</td></tr>
+          <tr><td>No invitation email</td><td>The owner tells the person to sign in</td><td>Invitation email</td></tr>
+          <tr><td>Memberships are read on every request</td><td>Small teams</td><td>Short cache</td></tr>
+          <tr><td>Gmail in Google's Testing mode</td><td>Up to 100 test users; sign-in expires after 7 days</td><td>Google verification and security assessment</td></tr>
+          <tr><td>No live WhatsApp sync</td><td>WhatsApp has no official API to read chats; export and upload</td><td>WhatsApp Business API for a business number</td></tr>
+          <tr><td>Manual Gmail sync, 50 emails at a time</td><td>Fits Vercel's 60 s limit and the Gemini free tier</td><td>Scheduled sync with a queue</td></tr>
+          <tr><td>Uploads up to 4 MB</td><td>Vercel request size limit</td><td>Direct upload to storage, background import</td></tr>
+        </tbody>
+      </table>
+      <div class="callout">
+        Setup, checks and deploy steps: <a href="guide.md">guide.md</a>.
+        Connector setup: <a href="connectors.md">connectors.md</a>.
+        Plan and phases: <a href="product-plan.md">product-plan.md</a>.
+      </div>
+    </section>
+
+    <footer>
+      Browser view of <code>docs/architecture.md</code>. Keep both in sync when the architecture changes.
+    </footer>
+  </main>
+</div>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title">
+  <div class="viewer-bar">
+    <strong id="viewer-title"></strong>
+    <button data-zoom="-1" aria-label="Zoom out">−</button>
+    <span class="viewer-zoom" id="viewer-zoom">100%</span>
+    <button data-zoom="1" aria-label="Zoom in">+</button>
+    <button data-zoom="0">Fit</button>
+    <button id="viewer-close">Close (Esc)</button>
+  </div>
+  <div class="viewer-body" id="viewer-body"></div>
+</div>
+
+<script type="module">
+  const MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@12/dist/mermaid.esm.min.mjs";
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+
+  const themeVariables = dark
+    ? {
+        darkMode: true, background: "#1f2226", fontSize: "15px",
+        primaryColor: "#1f3a3d", primaryBorderColor: "#7cc4cc", primaryTextColor: "#e8e6e3",
+        secondaryColor: "#3a2f17", tertiaryColor: "#16181b", lineColor: "#9ba1a8", textColor: "#e8e6e3",
+        clusterBkg: "#16181b", clusterBorder: "#33373c", edgeLabelBackground: "#1f2226",
+        noteBkgColor: "#3a2f17", noteBorderColor: "#8a6a2a", noteTextColor: "#e8e6e3",
+        actorBkg: "#1f3a3d", actorBorder: "#7cc4cc", actorTextColor: "#e8e6e3",
+        signalColor: "#e8e6e3", signalTextColor: "#e8e6e3", labelTextColor: "#e8e6e3",
+      }
+    : {
+        background: "#ffffff", fontSize: "15px",
+        primaryColor: "#e3eff0", primaryBorderColor: "#1d5c63", primaryTextColor: "#1f2328",
+        secondaryColor: "#fdf1d8", tertiaryColor: "#f7f6f3", lineColor: "#5b6168", textColor: "#1f2328",
+        clusterBkg: "#f7f6f3", clusterBorder: "#c9c6bf", edgeLabelBackground: "#ffffff",
+        noteBkgColor: "#fdf1d8", noteBorderColor: "#d9b66a", noteTextColor: "#1f2328",
+        actorBkg: "#e3eff0", actorBorder: "#1d5c63", actorTextColor: "#1f2328",
+      };
+
+  const figures = [...document.querySelectorAll(".diagram")];
+
+  try {
+    const { default: mermaid } = await import(MERMAID_URL);
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "strict",
+      theme: "base",
+      themeVariables,
+      fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+      flowchart: { curve: "basis", padding: 12, wrappingWidth: 300, nodeSpacing: 40, rankSpacing: 50 },
+      sequence: {
+        mirrorActors: false,
+        showSequenceNumbers: true,
+        actorFontSize: 15,
+        messageFontSize: 15,
+        noteFontSize: 14,
+        wrap: true,
+      },
+      er: { fontSize: 14 },
+    });
+    for (const figure of figures) {
+      const canvas = figure.querySelector(".canvas");
+      const source = figure.querySelector('script[type="text/plain"]').textContent.trim();
+      try {
+        const { svg } = await mermaid.render(`svg-${figure.id}`, source);
+        canvas.innerHTML = svg;
+      } catch (error) {
+        canvas.innerHTML = `<pre></pre>`;
+        canvas.querySelector("pre").textContent = `Could not draw this diagram: ${error.message}`;
+      }
+      canvas.classList.remove("loading");
+    }
+  } catch {
+    document.getElementById("offline-notice").style.display = "block";
+    for (const figure of figures) {
+      const canvas = figure.querySelector(".canvas");
+      canvas.innerHTML = "<pre></pre>";
+      canvas.querySelector("pre").textContent = figure.querySelector('script[type="text/plain"]').textContent.trim();
+      canvas.classList.remove("loading");
+    }
+  }
+
+  // Full-screen viewer with zoom.
+  const viewer = document.getElementById("viewer");
+  const viewerBody = document.getElementById("viewer-body");
+  const zoomLabel = document.getElementById("viewer-zoom");
+  let zoom = 1;
+  let baseWidth = 0;
+
+  function applyZoom() {
+    const svg = viewerBody.querySelector("svg");
+    if (!svg) return;
+    svg.style.width = `${Math.round(baseWidth * zoom)}px`;
+    zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+  }
+
+  function fitWidth(svg) {
+    const natural = svg.viewBox.baseVal?.width || svg.getBoundingClientRect().width;
+    const available = viewerBody.clientWidth - 48;
+    baseWidth = natural;
+    zoom = Math.min(Math.max(available / natural, 0.25), 2.5);
+  }
+
+  function openViewer(figure) {
+    const svg = figure.querySelector(".canvas svg");
+    if (!svg) return;
+    document.getElementById("viewer-title").textContent = figure.closest("section").querySelector("h2").firstChild.textContent.trim();
+    viewerBody.replaceChildren(svg.cloneNode(true));
+    viewer.classList.add("open");
+    document.body.style.overflow = "hidden";
+    fitWidth(viewerBody.querySelector("svg"));
+    applyZoom();
+  }
+
+  function closeViewer() {
+    viewer.classList.remove("open");
+    viewerBody.replaceChildren();
+    document.body.style.overflow = "";
+  }
+
+  for (const figure of figures) {
+    figure.querySelector("[data-expand]").addEventListener("click", () => openViewer(figure));
+    figure.querySelector(".canvas").addEventListener("dblclick", () => openViewer(figure));
+  }
+  document.getElementById("viewer-close").addEventListener("click", closeViewer);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && viewer.classList.contains("open")) closeViewer();
+  });
+  for (const button of viewer.querySelectorAll("[data-zoom]")) {
+    button.addEventListener("click", () => {
+      const step = Number(button.dataset.zoom);
+      if (step === 0) fitWidth(viewerBody.querySelector("svg"));
+      else zoom = Math.min(Math.max(zoom * (step > 0 ? 1.25 : 0.8), 0.25), 4);
+      applyZoom();
+    });
+  }
+
+  // Highlight the current section in the sidebar.
+  const links = new Map([...document.querySelectorAll("nav a")].map((a) => [a.getAttribute("href").slice(1), a]));
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        links.forEach((link) => link.classList.remove("active"));
+        links.get(entry.target.id)?.classList.add("active");
+      }
+    },
+    { rootMargin: "-20% 0px -70% 0px" },
+  );
+  document.querySelectorAll("main section").forEach((section) => observer.observe(section));
+</script>
+</body>
+</html>
