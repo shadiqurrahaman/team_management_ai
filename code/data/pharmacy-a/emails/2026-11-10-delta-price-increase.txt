@@ -1,0 +1,13 @@
+From: Rafiq Hasan <rafiq@delta-demo.example>
+Date: 2026-11-10
+Subject: Delta price changes from January 2027
+
+Dear MediDemo team,
+
+From 1 January 2027 the price of paracetamol 500mg (box of 100) goes up by 8%. All other prices stay the same until March 2027.
+
+Orders placed before 31 December 2026 are invoiced at the old prices.
+
+Regards,
+Rafiq Hasan
+Delta Demo Distributors

@@ -1,0 +1,10 @@
+From: Support <support@netdemo.example>
+Date: 2026-11-15
+Subject: Internet installation at Uttara branch
+Branch: uttara
+
+Hello,
+
+Fibre internet at the Uttara branch will be installed on 9 December 2026. The technician needs access to the back office from 2pm.
+
+NetDemo Support

@@ -1,0 +1,10 @@
+From: Service Desk <service@frostline-demo.example>
+Date: 2026-11-25
+Subject: Fridge service visit at Gulshan
+Branch: gulshan
+
+Hello,
+
+Our technician will service the insulin fridge at your Gulshan branch on 14 December 2026, between 10am and 12pm. Please move the stock to the backup cool box before the visit.
+
+FrostLine Demo Services

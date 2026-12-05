@@ -1,0 +1,11 @@
+{
+  "name": "CareTest Pharmacy",
+  "sites": [
+    { "id": "agrabad", "name": "Agrabad" },
+    { "id": "zindabazar", "name": "Zindabazar" }
+  ],
+  "users": [
+    { "email": "owner@caretest.example", "name": "Farhana Chowdhury", "role": "owner" },
+    { "email": "zindabazar@caretest.example", "name": "Arif Rahman", "role": "branch_manager", "sites": ["zindabazar"] }
+  ]
+}

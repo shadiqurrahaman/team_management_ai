@@ -1,0 +1,15 @@
+{
+  "name": "MediDemo Pharmacy",
+  "sites": [
+    { "id": "gulshan", "name": "Gulshan" },
+    { "id": "dhanmondi", "name": "Dhanmondi" },
+    { "id": "mirpur", "name": "Mirpur" },
+    { "id": "uttara", "name": "Uttara" }
+  ],
+  "users": [
+    { "email": "owner@medidemo.example", "name": "Nadia Karim", "role": "owner" },
+    { "email": "area@medidemo.example", "name": "Imran Hossain", "role": "area_manager", "sites": ["gulshan", "dhanmondi"] },
+    { "email": "mirpur@medidemo.example", "name": "Sumaiya Akter", "role": "branch_manager", "sites": ["mirpur"] },
+    { "email": "uttara@medidemo.example", "name": "Tanvir Alam", "role": "branch_manager", "sites": ["uttara"] }
+  ]
+}
