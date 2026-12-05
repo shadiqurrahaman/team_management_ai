@@ -1,12 +1,22 @@
-# Generated context bundle (rebuild with tools/build-context.ps1)
-dist/
+# dependencies
+node_modules/
 
-# Personal info — repo is public, keep local only
-docs/founder-profile.md
+# Next.js build output
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
 
-# Secrets — never commit
+# secrets: never commit real keys
 .env
-.env.*
-*.key
-*.pem
-secrets/
+.env*.local
+
+# Vercel
+.vercel/
+
+# eval output
+code/eval/results.json
+
+# OS / editor
+.DS_Store
+Thumbs.db

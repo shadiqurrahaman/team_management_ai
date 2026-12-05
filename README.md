@@ -1,38 +1,35 @@
-# Agency AI Workspace — Project Folder
+# Branch Assistant (free MVP)
 
-A shared AI workspace for marketing agencies (working name TBD).
+An AI assistant for businesses with several branches (the demo is a pharmacy chain). Staff
+sign in with an email code and ask questions in plain English. Every claim in an answer cites
+its source, date and branch. If the sources don't support an answer, it says **"I don't
+know based on the available sources."**
 
-## Start here (every session, 2 minutes)
+Each company sees only its own data, and each manager sees only their own branches, plus
+documents meant for the whole company. Owners manage branches and the team. Data comes in
+from Gmail (Google sign-in), WhatsApp chat exports and Excel/CSV files on the **Sources**
+page.
 
-1. Open [`status/NOW.md`](status/NOW.md) — it tells you the **one next task**.
-2. Open any AI tool and paste [`prompts/session-start.md`](prompts/session-start.md).
-3. Work for one focused hour.
-4. Before closing: update `status/NOW.md` and add one line to `status/log.md`.
+> **Proof of concept.** Fake data only. Not production software. "Branch Assistant" is a
+> working name.
 
-## Sharing context with any AI
+## Folders
 
-| AI tool | How it gets the context |
-|---|---|
-| Claude Code, Cursor, Copilot, Codex, Gemini CLI | Reads `AGENTS.md` automatically when this folder is open (`CLAUDE.md` imports it) |
-| ChatGPT / Claude.ai / Gemini web chat | Run `tools/build-context.ps1`, then upload or paste `dist/context-bundle.md` |
-| Claude.ai Project / ChatGPT Project | Upload `dist/context-bundle.md` as project knowledge; re-upload after big changes |
+| Folder | What it holds |
+| --- | --- |
+| [code/](code/) | The whole app: Next.js UI and API, sign-in, ingestion, data, database schema, eval, tests |
+| [docs/](docs/) | [Guide](docs/guide.md) (setup, deploy, demo), [product plan](docs/product-plan.md), [connectors](docs/connectors.md) (Gmail, WhatsApp, Excel), [test journey](docs/test-journey.md) (manual test, step by step), [architecture](docs/architecture.md) (diagrams; open [architecture.html](docs/architecture.html) in a browser), [AI assistant rules](docs/AGENTS.md) |
 
-```powershell
-# Build the bundle (personal profile excluded by default)
-powershell -ExecutionPolicy Bypass -File .\tools\build-context.ps1
-# Include the founder profile too
-powershell -ExecutionPolicy Bypass -File .\tools\build-context.ps1 -IncludeProfile
+## Quick start
+
+```bash
+cd code
+npm install
+cp .env.example .env      # add DATABASE_URL (Neon, app_user role) and GEMINI_API_KEY
+npm run db:setup
+npm run ingest            # two fake pharmacy chains and their demo users
+npm run dev               # http://localhost:3000, sign in as owner@medidemo.example
 ```
 
-## Folder layout
-
-```
-AGENTS.md            ← single source of truth for AI assistants
-CLAUDE.md            ← imports AGENTS.md
-status/              ← NOW.md (next task) + log.md (progress)
-docs/                ← brief, SWOT, roadmap, architecture, pricing, GTM, decisions
-work/                ← actual working files per phase
-prompts/             ← copy-paste prompts for any AI
-tools/               ← helper scripts
-dist/                ← generated bundle (safe to delete, rebuilt by script)
-```
+Without an email key, the sign-in code is printed in the terminal. Full steps, checks and
+the Vercel deploy (Root Directory: `code`) are in [docs/guide.md](docs/guide.md).
