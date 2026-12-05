@@ -20,3 +20,12 @@ code/eval/results.json
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# old Team Memory leftovers: local database, Python venv, Vite cache (never commit)
+backend/
+web/
+*.db
+*.sqlite
+*.sqlite3
+.venv/
+.vite/
